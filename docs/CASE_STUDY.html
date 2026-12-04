@@ -1,0 +1,417 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Misconception Radar</title><style>
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2433; }
+h1 { font-size: 22pt; margin: 0 0 2px; color: #13315c; }
+h3:first-of-type { margin-top: 0; color: #2a7f7f; font-weight: 600; }
+h2 { font-size: 14pt; color: #13315c; border-bottom: 2px solid #2a7f7f; padding-bottom: 3px; margin-top: 22px; break-after: avoid; }
+h3 { font-size: 11.5pt; color: #13315c; margin: 14px 0 4px; break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.2pt; break-inside: auto; }
+th { background: #13315c; color: white; text-align: left; padding: 4px 6px; }
+td { border-bottom: 1px solid #d5dbe5; padding: 4px 6px; vertical-align: top; }
+tr { break-inside: avoid; }
+blockquote { border-left: 4px solid #2a7f7f; background: #eef6f6; margin: 8px 0; padding: 6px 12px; }
+code { background: #f1f3f7; padding: 0 3px; border-radius: 3px; font-size: 9pt; }
+pre { background: #f1f3f7; padding: 8px; font-size: 8.4pt; white-space: pre-wrap; break-inside: avoid; }
+pre code { background: none; }
+hr { border: none; border-top: 1px solid #d5dbe5; }
+em { color: #444; }
+</style></head><body><h1>Misconception Radar</h1>
+<h3>The Future of Education Challenge: AI Internship Case Study (Taleemabad R&amp;D)</h3>
+<p><strong>Muhammad Sameer</strong> · November 2026</p>
+<p>Personality test (16Personalities): <strong>ENFP-A (Campaigner)</strong>, <a href="https://www.16personalities.com/profiles/enfp-a/m/bplwvauaj">view result</a></p>
+<p>Code: available on request · Demo video: <code>misconception_radar_demo.mp4</code> (uploaded with this submission) · Experiment log: <code>results/experiment_results_gemini.xlsx</code></p>
+<hr />
+<h2>TL;DR</h2>
+<p>Teachers mark <em>who</em> got a question wrong, but rarely see <em>why</em>, and the <em>why</em> decides what to teach tomorrow. Many maths errors are not random. A child who writes <strong>642 − 357 = 315</strong> is faithfully running a wrong procedure (taking the smaller digit from the larger in each column), and more practice just reinforces it.</p>
+<p><strong>Misconception Radar</strong> takes photos of a class's worksheets and returns:</p>
+<ol>
+<li>The class's top misconceptions, with evidence.</li>
+<li>Which students share each one, so they can be taught as a small group.</li>
+<li>A 10-minute, chalkboard-only reteach activity for each, in English or Urdu.</li>
+</ol>
+<p>Its central design choice: <strong>the AI reads and suggests, code grades and counts, the teacher decides.</strong> A vision model only <em>transcribes</em> answers. Exact code grades them, and a "buggy-procedure simulator" recognises known misconceptions by reproducing the exact wrong answer each faulty method produces. An LLM is used only for errors no rule explains, and those are always flagged for the teacher to review.</p>
+<hr />
+<h2>1. Problem identification &amp; innovation</h2>
+<h3>1.1 The problem</h3>
+<p>In a Pakistani government primary classroom, one teacher may have 40–60 children. After a test, the teacher can see a mark per child. What they can't easily see is the pattern behind the marks:</p>
+<ul>
+<li>Are 15 children wrong on subtraction for the <em>same reason</em>?</li>
+<li>Which 4 children add fractions "top + top, bottom + bottom"?</li>
+<li>Is a wrong answer a careless slip (ignore it) or a systematic misconception (reteach it)?</li>
+</ul>
+<p>Working this out by hand means re-reading every wrong answer and inferring the method behind it. That is diagnostic work teachers are rarely trained for and never have time for. So the default response is to re-explain the whole topic to the whole class, which wastes time for children who understood it and doesn't address the specific wrong idea for those who didn't.</p>
+<h3>1.2 Why it is worth solving</h3>
+<ul>
+<li><strong>Learning levels are low and falling.</strong> ASER Pakistan 2023 data reported in the press put Grade 5 students able to do two-digit division (a Grade 2–3 skill) at about <strong>46% nationally, down from about 51% in 2021</strong> (as reported in the press; see Sources). Most of the gap is foundational. Children move up grades carrying wrong procedures that later topics build on.</li>
+<li><strong>Misconceptions are systematic, which means they can be diagnosed.</strong> Brown &amp; Burton (1978) showed that many children's subtraction errors come from consistent "buggy" procedures rather than random mistakes. Ashlock's <em>Error Patterns in Computation</em> catalogues these patterns for teachers. Steinle &amp; Stacey documented "longer is larger" in decimals. A systematic error has a predictable answer, and a predictable answer can be detected automatically.</li>
+<li><strong>Diagnosis is what makes a re-teach effective.</strong> Showing a child <em>why</em> their method fails ("take the smaller from the larger" gives 315, so check: does 315 + 357 = 642?) works better than repeating the correct method.</li>
+</ul>
+<h3>1.3 How it is addressed today</h3>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>What it does</th>
+<th>Limitation for this problem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Teacher hand-marking</td>
+<td>Right/wrong per item</td>
+<td>No class-level pattern; diagnosis depends on teacher time and training</td>
+</tr>
+<tr>
+<td>Large-scale assessments (ASER, national tests)</td>
+<td>Population-level learning levels</td>
+<td>Reported months later, aggregated; can't tell a teacher what to do tomorrow</td>
+</tr>
+<tr>
+<td>Auto-grading tools (e.g. Gradescope-style, OMR, photo-math solvers)</td>
+<td>Score answers; solvers show the <em>correct</em> method</td>
+<td>Stop at marks, or help students copy answers; don't explain the <em>wrong</em> method</td>
+</tr>
+<tr>
+<td>Tutoring/LLM chatbots (Khanmigo-style)</td>
+<td>1:1 student help on a device</td>
+<td>Need a device per child; the teacher gets no class-wide diagnosis</td>
+</tr>
+<tr>
+<td>Taleemabad's teacher tools (Rumi WhatsApp teaching companion, Lesson Genie lesson plans, classroom-audio AI coaching)</td>
+<td>Support the teacher's <em>teaching</em>: planning and practice</td>
+<td>Focus on what the teacher does, not on diagnosing what students <em>wrote</em></td>
+</tr>
+</tbody>
+</table>
+<p>A relevant finding: EdTech Hub's rapid evaluation of AI-generated lesson plans in Islamabad (NIETE × Taleemabad; about 4,000 teachers and 98,000 students) found gains in consistency and time saved, but that <strong>flexibility and teacher agency remained crucial</strong>. Without room for professional judgement, even good resources risk being under-used. I took this as a design constraint: the tool should <em>inform</em> the teacher's judgement, not replace it.</p>
+<h3>1.4 The gap, in one sentence</h3>
+<blockquote>
+<p>Teachers get marks, not diagnoses. No low-cost tool turns a stack of ordinary paper worksheets into "these 4 children share this misconception, and here is a 10-minute way to fix it tomorrow."</p>
+</blockquote>
+<h3>1.5 My approach and why it's different</h3>
+<ol>
+<li><strong>Diagnosis, not grading.</strong> The output is misconceptions and student groups, not marks.</li>
+<li><strong>Buggy-procedure simulation instead of trusting the LLM.</strong> For each question, the system runs known <em>wrong</em> procedures and predicts the exact wrong answer each one would produce. If a student's answer matches, the diagnosis is exact and explainable ("315 is what <em>smaller-from-larger</em> produces").</li>
+<li><strong>The LLM is limited to what it's good at.</strong> It reads handwriting and suggests labels for unexplained errors. It never decides correctness and never counts, which are the two things LLMs are unreliable at.</li>
+<li><strong>Consistency is evidence.</strong> A child showing the same misconception on two items is flagged <em>consistent</em>. One wrong item could be a slip.</li>
+<li><strong>Teacher in the loop.</strong> Every AI-suggested label and every unclear reading is flagged for review, and the report updates from the teacher's corrections. Those corrections are also the training data for the in-house model I propose in Q3.</li>
+<li><strong>Built for the real classroom.</strong> It uses paper worksheets and the teacher's phone camera (no device per child), and suggests activities that need only a chalkboard and matchsticks, in Urdu or English.</li>
+</ol>
+<p>I have not yet validated this with practising primary teachers. That is the first thing I would do next (see §3.8).</p>
+<hr />
+<h2>2. AI model knowledge &amp; technical understanding</h2>
+<h3>Landscape (how I think about the categories)</h3>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>What it's for</th>
+<th>Examples I'd consider</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LLMs</strong></td>
+<td>Reasoning, writing, planning</td>
+<td>Claude (Opus/Sonnet/Haiku), GPT, Gemini Pro</td>
+</tr>
+<tr>
+<td><strong>Multimodal (vision-language)</strong></td>
+<td>Reading images, documents, handwriting</td>
+<td>Claude, GPT, Gemini (native image input); open: Qwen-VL family, InternVL, Gemma</td>
+</tr>
+<tr>
+<td><strong>STT / TTS</strong></td>
+<td>Voice in/out (key for low-literacy users and Urdu)</td>
+<td>Whisper family (STT), Urdu-tuned Whisper checkpoints; open TTS (e.g. MMS-TTS)</td>
+</tr>
+<tr>
+<td><strong>Computer vision</strong></td>
+<td>Detection, OCR, layout</td>
+<td>YOLO-family detectors, PaddleOCR, TrOCR</td>
+</tr>
+<tr>
+<td><strong>Image/video generation</strong></td>
+<td>Visual content</td>
+<td>Diffusion models (Stable Diffusion/Flux family), Veo/Sora-style video</td>
+</tr>
+<tr>
+<td><strong>Embeddings &amp; rerankers</strong></td>
+<td>Search/RAG over curriculum content</td>
+<td>Multilingual embedding models (e.g. BGE-M3), cross-encoder rerankers</td>
+</tr>
+<tr>
+<td><strong>SLMs</strong></td>
+<td>Cheap/offline/on-device</td>
+<td>Phi, Gemma, Qwen small models, Claude Haiku-class APIs</td>
+</tr>
+<tr>
+<td><strong>Coding/agentic</strong></td>
+<td>Tool use, multi-step work</td>
+<td>Claude Code, Codex-style agents, Cursor</td>
+</tr>
+</tbody>
+</table>
+<p><em>(Exact version numbers change monthly; I checked current model lists while building but would re-check on the day of any decision.)</em></p>
+<h3>Q1. Model selection for a reasoning, tool-using, multi-step agent</h3>
+<p><strong>Shortlist:</strong> Claude Opus 5.5 (and Sonnet 5.5 as a cheaper tier), OpenAI's current GPT flagship, Gemini's current Pro model, and one or two open-weight models (the Qwen and DeepSeek families, or OpenAI's gpt-oss) for privacy or self-hosting.</p>
+<p><strong>How I'd compare them.</strong> For agents, published leaderboards are a starting filter, not the decision. The relevant public benchmarks are agentic ones rather than trivia: <strong>SWE-bench Verified</strong> and <strong>Terminal-Bench</strong> (multi-step tool use in real environments), <strong>τ²-bench</strong> (tool use with a simulated user and policies), <strong>BFCL</strong> (function-calling correctness) and <strong>GAIA</strong> (multi-step research). Beyond benchmarks I'd score:</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Why it matters for agents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool-call reliability (valid arguments, no invented tools, stops when done)</td>
+<td>One bad call can derail a 20-step run</td>
+</tr>
+<tr>
+<td>Long-horizon consistency</td>
+<td>Error compounds per step: 95% per-step reliability gives about 36% success over 20 steps</td>
+</tr>
+<tr>
+<td>Instruction and format adherence (structured output)</td>
+<td>The agent is part of a software pipeline</td>
+</tr>
+<tr>
+<td>Cost <em>per completed task</em> (not per token)</td>
+<td>A cheaper model that needs 3 retries isn't cheaper</td>
+</tr>
+<tr>
+<td>Latency, rate limits, context window</td>
+<td>User experience and throughput</td>
+</tr>
+<tr>
+<td>Data handling (residency, retention, child data)</td>
+<td>Non-negotiable in education</td>
+</tr>
+<tr>
+<td>Urdu / code-switching quality</td>
+<td>Specific to Pakistan</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Strengths and weaknesses as I understand them (to be validated on our own tasks):</strong></p>
+<ul>
+<li><strong>Claude (Anthropic):</strong> strong at agentic coding and long multi-step tool use, follows instructions closely, structured outputs, adjustable effort levels for trading cost against depth. Weaknesses: the top tier is pricier, and it has no open weights or self-hosting.</li>
+<li><strong>GPT (OpenAI):</strong> strong general reasoning, a mature tool ecosystem and wide adoption. Weaknesses: frequent model churn means re-validation, and it is closed.</li>
+<li><strong>Gemini (Google):</strong> very long context, strong native multimodality (video, audio), competitive pricing and a free tier for prototyping. Weaknesses: in my experience tool-use behaviour is less consistent across versions, and the docs and model lists change fast.</li>
+<li><strong>Open-weight (Qwen, DeepSeek, Llama, gpt-oss):</strong> self-hostable, private, no per-token cost at scale, and fine-tunable. Weaknesses: usually behind frontier models on long agentic tasks, and you own the serving, safety and evaluation.</li>
+</ul>
+<p><strong>My choice:</strong> For a production agent where reliability matters most, I'd <strong>start with Claude Opus 5.5</strong> (the strongest option I know of for long tool-using workflows), but I'd only commit after a two-week bake-off on 30–50 of our own real tasks. I'd then <strong>route</strong> easy steps to a cheaper tier (Sonnet or Haiku) and keep an <strong>open-weight fallback</strong> for sensitive data. The decision rule is: highest task success rate within the latency and cost budget, measured on our own tasks.</p>
+<h3>Q2. Two models, similar results, one faster and cheaper: which is better?</h3>
+<p>"Similar results" usually means similar <em>average</em> results on a <em>small</em> sample. I'd check four things before believing it:</p>
+<ol>
+<li><strong>Build a task-specific eval set</strong> from real inputs (for my prototype, photos of real worksheets), including the hard tail: messy handwriting, crossed-out answers, rotated photos. Label it by hand.</li>
+<li><strong>Measure what matters, not just accuracy.</strong> In Misconception Radar the worst error isn't a misread, it's <strong>auto-correction</strong>: the model "reading" a child's wrong answer as the right one, which silently hides the misconception. My eval tracks this separately (<code>autocorrect_rate</code>). Two models with equal accuracy can have very different rates of <em>dangerous</em> errors.</li>
+<li><strong>Check variance and consistency.</strong> Run each item several times. A model that's right 90% of the time but changes its answer between runs is worse than its average suggests.</li>
+<li><strong>Count the full cost per correct result:</strong> API cost + latency + the cost of human review for errors + retries.</li>
+</ol>
+<p><strong>When I'd pick the slower, more expensive model:</strong></p>
+<ul>
+<li>When errors are expensive or invisible: student assessment, health, finance, anything where a wrong output looks plausible.</li>
+<li>On the hard tail, if the cheaper model degrades on difficult cases even though the averages match.</li>
+<li>In long multi-step agent runs, where small per-step differences compound.</li>
+<li>When volume is low (cost difference negligible) or the job runs overnight in batch (latency irrelevant).</li>
+<li><strong>As part of a cascade:</strong> cheap model first, escalate to the expensive one only when the cheap one is unsure (e.g. <code>legibility: unclear</code>). This often gets most of the quality at a fraction of the cost.</li>
+</ul>
+<p>My experiment in §3 applies exactly this method to real vision models.</p>
+<h3>Q3. In-house GPU: what I'd build</h3>
+<p><strong>Product: "Radar On-Prem", a private, Urdu-capable model that reads and diagnoses student work at national scale.</strong></p>
+<ol>
+<li>
+<p><strong>What and why.</strong> Misconception Radar, scaled from one classroom to thousands of schools, and extended to Urdu-script answers and more subjects. The prototype uses third-party APIs. At scale that creates three problems: <strong>cost</strong> (millions of notebook pages), <strong>privacy</strong> (children's work leaving the country for foreign APIs), and <strong>capability</strong> (frontier models are weaker on Urdu-script handwriting and children's writing than on adult English).</p>
+</li>
+<li>
+<p><strong>Why a GPU helps.</strong></p>
+</li>
+<li>Fine-tuning on our own data (Pakistani children's handwriting, local worksheet formats) isn't possible with closed APIs and is cheap with QLoRA on one large GPU.</li>
+<li>Cost: at high volume, a fixed GPU cost beats per-page API pricing. I'd compute the break-even as <code>pages/month × API cost/page</code> vs. <code>GPU amortisation + power + ops</code>, using the per-page token counts from my eval.</li>
+<li>
+<p>Data stays on our servers, which matters for child data.</p>
+</li>
+<li>
+<p><strong>Models and architecture.</strong></p>
+</li>
+<li><strong>Reader:</strong> an open vision-language model in the 7–8B range (Qwen-VL family or InternVL) fine-tuned with LoRA/QLoRA for <em>transcribe-don't-solve</em> reading of children's handwriting. As a baseline, a specialist OCR stack (layout detection + TrOCR-style handwriting recognition) to compare against.</li>
+<li><strong>Diagnoser:</strong> keep the deterministic bug simulator; a small instruction-tuned LLM (7–14B) for unexplained errors and Urdu reteach text.</li>
+<li>
+<p><strong>Serving:</strong> vLLM for batched inference, a job queue, and a WhatsApp/web front end for teachers.</p>
+</li>
+<li>
+<p><strong>Existing, fine-tuned or from scratch?</strong> <strong>Fine-tune existing open models.</strong> Training from scratch would need far more data and compute than we have and wouldn't beat a fine-tuned pretrained model at this scale. The key asset is <strong>data</strong>, and the product generates it: every time a teacher corrects a reading or a label in the review screen, that becomes a labelled training example. The teacher-in-the-loop design doubles as a data flywheel.</p>
+</li>
+<li>
+<p><strong>Technical architecture.</strong>
+   <code>Teacher phone (camera, offline queue) ──► API gateway ──► job queue
+        ──► GPU worker: page detection → VLM reader (fine-tuned) → JSON answers
+        ──► CPU: grading + bug simulator + aggregation
+        ──► GPU worker: small LLM for unexplained errors + reteach drafting (Urdu/English)
+        ──► Teacher report (WhatsApp/web)  ──► teacher corrections ──► training set ──► periodic LoRA re-train + eval gate</code></p>
+</li>
+<li>
+<p><strong>Hardware.</strong> For R&amp;D and fine-tuning: a single 48 GB-class GPU, or 2×24 GB, is enough for QLoRA on a 7–8B VLM. For production serving: 1–2 80 GB-class data-centre GPUs, plus 128 GB+ RAM and a few TB of SSD for images and datasets. Start with one machine and scale out only when queue latency requires it.</p>
+</li>
+<li>
+<p><strong>What makes it different.</strong> Diagnosis instead of marks; exact, explainable rules plus an LLM only where needed; trained on local children's handwriting; private by default; and it improves from teachers' own corrections.</p>
+</li>
+<li>
+<p><strong>First feasibility step.</strong> Collect <strong>200 labelled worksheet photos</strong> from 3–4 real classrooms. Benchmark an open VLM zero-shot against the API models from §3 on read accuracy and auto-correct rate. Then QLoRA-fine-tune on about 150 and test on the remaining 50. Success criterion: the fine-tuned open model matches the API models on read accuracy with an auto-correct rate at or below theirs. If it does, the in-house path is viable.</p>
+</li>
+</ol>
+<hr />
+<h2>3. Practical prototype</h2>
+<h3>3.1 What I built</h3>
+<p>A working web app (Python + Streamlit) plus an evaluation harness:</p>
+<ul>
+<li><strong>Worksheet + answer key:</strong> a 10-question Grade 5 diagnostic, where every question is chosen to expose a well-documented misconception (borrowing in subtraction, adding fractions, decimal size, place-value zero in multiplication, order of operations, place value, decimal multiplication). It comes with a printable PDF.</li>
+<li><strong>Pipeline:</strong> photo → <em>transcribe-only</em> vision read → exact grading → buggy-procedure matching (10 misconceptions) → LLM labelling of unexplained errors (flagged) → teacher review table → class report (top misconceptions, student groups, consistency) → reteach activities (English/Urdu).</li>
+<li><strong>Evaluation harness:</strong> runs several models over labelled photos and writes an Excel log of read accuracy, <strong>auto-correct rate</strong>, diagnosis accuracy, latency and cost.</li>
+<li><strong>Test data:</strong> a generator for labelled synthetic sheets (12 fictional students with planted misconceptions, slips and a blank) to test the pipeline before real data.</li>
+</ul>
+<h3>3.2 Technologies and why</h3>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Python</strong></td>
+<td>Fastest to prototype; best AI library support</td>
+</tr>
+<tr>
+<td><strong>Claude (Anthropic API)</strong> with <strong>structured JSON output</strong></td>
+<td>Strong vision and instruction-following; structured output means the pipeline gets valid JSON every time instead of parsing free text</td>
+</tr>
+<tr>
+<td><strong>Gemini API</strong></td>
+<td>A second provider for a fair comparison, with a free tier</td>
+</tr>
+<tr>
+<td><strong>Deterministic Python rules</strong> for grading and bug matching</td>
+<td>Exact, explainable, free, and testable. LLMs shouldn't do arithmetic or counting</td>
+</tr>
+<tr>
+<td><strong>Python <code>fractions.Fraction</code></strong> for grading</td>
+<td>Exact comparison: <code>2/6</code> vs <code>5/6</code>, <code>0.50</code> vs <code>0.5</code>, with no floating-point surprises</td>
+</tr>
+<tr>
+<td><strong>Streamlit</strong></td>
+<td>A usable teacher UI in one file, with an editable review table</td>
+</tr>
+<tr>
+<td><strong>pandas + openpyxl</strong></td>
+<td>Experiment logs as Excel for reviewers</td>
+</tr>
+</tbody>
+</table>
+<h3>3.3 What I built myself vs. with AI assistance</h3>
+<p>I used an AI coding agent (<strong>Claude Code</strong>) heavily, as the brief encourages. To be specific:</p>
+<ul>
+<li><strong>Mine: the idea and how to build it.</strong> I identified the problem (teachers see <em>who</em> is wrong but not <em>why</em>) and came up with Misconception Radar as the answer. I decided how it should work: photos of ordinary paper worksheets in; the AI only reads the handwriting; code grades the answers and matches them against known wrong procedures; the teacher reviews anything uncertain; and the output is student groups plus a short, chalkboard-only reteach activity in English or Urdu. I directed the build step by step, reviewed what came out, and pushed for changes where results weren't good enough.</li>
+<li><strong>AI-assisted: the implementation.</strong> Claude Code wrote nearly all of the code from that direction. It also helped with the research, drafted this document, ran the model evaluation and recorded the demo video. The failures in §3.5 (unavailable model names, overloaded models, the 4-minute read, the exhausted quota) came up while we ran it for real, and the fixes were made together.</li>
+<li><strong>How the output is checked.</strong> The buggy-procedure simulators are tested against hand-worked examples (e.g. 503 − 278 gives 375, 335 and 325 under the three subtraction bugs) in <code>tests/test_core.py</code>. Model quality is measured against labelled sheets rather than taken on trust (§3.6).</li>
+<li>I have gone through the whole system and can explain how it works. The core logic is about 400 lines in <code>radar/bugs.py</code> and <code>radar/pipeline.py</code>.</li>
+</ul>
+<h3>3.4 Technical challenges</h3>
+<ol>
+<li><strong>LLMs "helpfully" correct children's mistakes.</strong> A vision model asked to read <code>642 − 357 = 315</code> is tempted to output 285, because it knows the answer. That would erase exactly the signal the product exists for. Mitigations: a transcribe-don't-solve prompt with the reason explained; never asking the model whether an answer is right; and measuring the auto-correct rate as a separate metric.</li>
+<li><strong>Ambiguity between slips and misconceptions.</strong> One wrong answer could be either. I addressed this by (a) matching exact predicted answers from wrong procedures, and (b) marking a misconception <em>consistent</em> only when a student shows it on two or more items. That's why the worksheet has paired questions (Q1/Q2, Q3/Q4, Q5/Q6).</li>
+<li><strong>Predictions that coincide with the right answer.</strong> The "can't borrow across zero" bug produces the <em>correct</em> answer when there's no zero to borrow across (Q2). Without handling this, correct students would be mislabelled. The simulator now discards any prediction equal to the correct answer, and a unit test covers it.</li>
+<li><strong>Exact maths comparison.</strong> <code>2/6</code> is numerically <code>1/3</code> but is a <em>different misconception signal</em> than <code>1/3</code>. Grading compares by value; transcription accuracy compares the normalised string.</li>
+<li><strong>Review UI state bug.</strong> In the teacher review table, clearing the "needs review" flag after an edit made rows disappear from the filtered view, which risked Streamlit applying edits to the wrong rows. I fixed it by tracking "reviewed" separately so the view stays stable.</li>
+</ol>
+<h3>3.5 What failed during experimentation</h3>
+<ul>
+<li><strong>Synthetic test sheets that looked crossed out.</strong> My first generated sheets drew handwritten answers <em>on</em> the answer line, so several looked struck through. Since the reader is told to ignore crossed-out answers, this would have caused fake failures that said nothing about the model. I caught it by inspecting the images and moved answers above the line. Lesson: inspect your test data before trusting results.</li>
+<li><strong>Rules alone are not enough.</strong> With a perfect reader (ground-truth transcriptions), the rule engine labelled <strong>32 of 35 wrong answers (91.4%)</strong> correctly. The 3 misses were the deliberate careless slips and one unknown error, which no rule can explain. That's why the LLM labelling step exists. <em>Caveat: the synthetic sheets were generated with the same bug simulators, so the 91.4% verifies the code, not real-world validity.</em></li>
+<li><strong>Model names I assumed didn't exist.</strong> My first real call used <code>gemini-flash-latest</code> and got a 404. Listing the models available to my API key showed that neither that alias nor <code>gemini-2.5-flash</code> was available. I switched to names taken from the API's own model list, and the app now turns a 404 into a readable message instead of a stack trace.</li>
+<li><strong>The newest model was overloaded.</strong> <code>gemini-3.8-flash</code> returned <code>503 UNAVAILABLE</code> ("high demand") on every attempt. I added retries with backoff (3 s, 8 s, 20 s) for 429/500/503 errors and fell back to <code>gemini-3.5-flash</code>.</li>
+<li><strong>The first successful read took 4 minutes.</strong> <code>gemini-3.5-flash</code> read the first sheet perfectly but took <strong>245.7 s</strong>, which is unusable for a teacher with 40 sheets. Transcription doesn't need deep reasoning, so I set the model's <code>thinking_level</code> to <code>low</code>. In the full run afterwards, reads took <strong>28–59 s per sheet (mean 36.7 s)</strong>. <em>Caveat: server load also differed between those runs, so I can't attribute the whole speed-up to the setting.</em></li>
+<li><strong>Even with retries, the free tier dropped sheets.</strong> <code>gemini-3.5-flash-lite</code> still failed on 3 of 12 sheets with 503 errors after four attempts. In a real deployment, a failed sheet must be shown to the teacher and re-queued, never silently skipped. The app already reports failures per sheet.</li>
+<li><strong>The evaluation used up the daily free quota.</strong> After the 12-sheet comparison, <code>gemini-3.5-flash</code> returned <code>429</code> (quota exceeded) for the rest of the day. My recording script then waited forever for reteach activities that the app had replaced with an error message. I fixed the script to stop on either the result or an error, and recorded the demo video with <code>gemini-3.5-flash-lite</code> for both steps. Lesson: on a free tier, quota is a design constraint, not an afterthought.</li>
+<li><strong>One wrong AI label.</strong> Hira wrote 16 for Q8 (correct answer 18), a careless slip. <code>gemini-3.5-flash</code> labelled it OTHER ("doesn't match a typical slip"). The answer was still flagged for teacher review, which is the safety net working as designed.</li>
+</ul>
+<h3>3.6 Model comparison results</h3>
+<p>Run: <code>python eval/run_eval.py --models gemini:gemini-3.5-flash gemini:gemini-3.5-flash-lite</code> on the 12 labelled synthetic sheets (120 answers, 35 of them truly wrong). Full per-answer log: <code>results/experiment_results_gemini.xlsx</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Sheets read</th>
+<th>Read accuracy</th>
+<th>Auto-correct rate ↓</th>
+<th>Diagnosis accuracy</th>
+<th>Latency/sheet</th>
+<th>Tokens/sheet (in/out)</th>
+<th>Cost (12 sheets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>perfect reader (rules only, no LLM)</td>
+<td>12/12</td>
+<td>100%</td>
+<td>0%</td>
+<td>91.4% (32/35)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>$0</td>
+</tr>
+<tr>
+<td><code>gemini-3.5-flash</code></td>
+<td>12/12</td>
+<td><strong>100%</strong> (120/120)</td>
+<td><strong>0%</strong></td>
+<td><strong>97.1%</strong> (34/35)</td>
+<td>36.7 s</td>
+<td>~1,515 / ~300</td>
+<td>$0 (free tier)</td>
+</tr>
+<tr>
+<td><code>gemini-3.5-flash-lite</code></td>
+<td><strong>9/12</strong> (3 × 503)</td>
+<td>100% (90/90)</td>
+<td>0%</td>
+<td>100% (30/30)</td>
+<td><strong>6.9 s</strong></td>
+<td>similar</td>
+<td>$0 (free tier)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What this means.</strong></p>
+<ol>
+<li><strong>Both models transcribed every answer exactly as written and never "corrected" a child's wrong answer</strong> (auto-correct rate 0%). That was the risk I worried about most. On clean synthetic handwriting, reading is a solved problem for both.</li>
+<li><strong>The models only made a difference on 3 of 35 wrong answers.</strong> The exact rules labelled the other 32 identically for both. So "97.1% vs 100%" is one answer on a sample of three, which is not evidence that Lite is better at diagnosis.</li>
+<li><strong>Using the Q2 reasoning, I'd pick Flash-Lite as the default reader, but only with a fallback.</strong> It is about 5× faster at the same measured quality, but its free-tier reliability was worse (3 failed sheets). Next I'd build a cascade: Lite reads first, any failure or <code>unclear</code> reading escalates to Flash, and diagnosis of unexplained answers stays on the stronger model, because that is where judgement matters and volume is tiny.</li>
+<li><strong>These numbers say nothing about real children's handwriting.</strong> The sheets use computer handwriting fonts. Real photos (§3.8) are the experiment that matters.</li>
+</ol>
+<h3>3.7 How I resolved the challenges</h3>
+<p>Covered in §3.4 and §3.5. The common principle was to <strong>move every decision that can be exact out of the LLM</strong>, and to <strong>measure the dangerous error separately</strong> instead of hiding it in an average.</p>
+<h3>3.8 With one more week</h3>
+<ol>
+<li><strong>Real data:</strong> print the worksheet and collect 30–50 real Grade 4–5 sheets (with consent and names removed), then re-run the comparison. Synthetic handwriting is far too neat.</li>
+<li><strong>Talk to 5 teachers:</strong> watch them use the review screen, and find out whether the groups and activities are actually usable in a 40-minute period.</li>
+<li><strong>Cascade:</strong> cheap model first, escalate only <code>unclear</code> readings to the stronger model, then measure the cost and quality trade-off.</li>
+<li><strong>Read the working, not just the answer:</strong> diagnose from borrow marks and crossed-out digits, which carry far more signal.</li>
+<li><strong>Teacher-authored worksheets:</strong> let a teacher photograph any worksheet and its answer key, with the system proposing which misconceptions each question can detect.</li>
+<li><strong>WhatsApp delivery:</strong> teachers already use WhatsApp, so send photos in and get the report and Urdu voice-note activities back.</li>
+</ol>
+<hr />
+<h3>Sources</h3>
+<ul>
+<li>ASER Pakistan 2023 results as reported in <em>Dawn</em> and compiled at stateofchildren.com (Grade 5 two-digit division: about 46% in 2023 vs about 51% in 2021). These are secondary reports of the ITA/ASER national survey.</li>
+<li>Aslam, N., Qureshi, G., &amp; Hassan, S. M. (2025). <em>AI in the Classroom: A rapid evaluation of AI-generated lesson plans</em> (EdTech Hub), on NIETE × Taleemabad.</li>
+<li>EdTech Hub (2026), <em>Behind the Screen: Teachers Co-Designing WhatsApp AI Tools</em> (Taleemabad Lesson Genie).</li>
+<li>MIT Solve, Taleemabad "Digital AI Coach" entry (classroom-audio feedback for teachers).</li>
+<li>Brown, J. S., &amp; Burton, R. R. (1978). Diagnostic models for procedural bugs in basic mathematical skills. <em>Cognitive Science</em>, 2(2), 155–192.</li>
+<li>Ashlock, R. B. <em>Error Patterns in Computation: Using Error Patterns to Help Each Student Learn.</em> Pearson.</li>
+<li>Steinle, V., &amp; Stacey, K. Research on students' decimal misconceptions ("longer is larger").</li>
+</ul></body></html>
