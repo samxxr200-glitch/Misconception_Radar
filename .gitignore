@@ -1,0 +1,6 @@
+.venv/
+.tmp/
+.pipcache/
+__pycache__/
+.env
+results/*_2*.xlsx
